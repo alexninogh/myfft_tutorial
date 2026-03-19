@@ -138,15 +138,34 @@ This project addresses all three.
 
 ### Sampling rate and aliasing
 
-If the sampling frequency is `fs`, then the Nyquist frequency is
+If the sampling frequency is $f_s$ (code variable: `fs` or
+`sample_rate_hz`), then the Nyquist frequency is
 
-```text
-f_N = fs / 2
-```
+$$
+f_N = \frac{f_s}{2}
+$$
 
-Any component above `f_N` cannot be represented correctly by the sampled data.
+where:
+
+- $f_s$ is the sampling frequency
+- $f_N$ is the Nyquist frequency
+
+Any component above $f_N$ cannot be represented correctly by the sampled data.
 Instead it is folded back into the spectrum and appears as a false low-frequency
 signal. This is aliasing.
+
+One useful aliasing rule is
+
+$$
+f_{\mathrm{alias}} = \left| f - n f_s \right|
+$$
+
+where:
+
+- $f$ is the true continuous frequency
+- $f_s$ is the sampling frequency
+- $n$ is an integer chosen so that $f_{\mathrm{alias}}$ falls into the visible
+  frequency range below Nyquist
 
 In `src/sampling_demo.c`:
 
@@ -156,21 +175,30 @@ In `src/sampling_demo.c`:
 
 ### Record length and frequency resolution
 
-For a total record length `T = N dt`, the frequency spacing of the FFT bins is
+For a total record length $T = N \Delta t$, the frequency spacing of the FFT
+bins is
 
-```text
-df = fs / N = 1 / T
-```
+$$
+\Delta f = \frac{f_s}{N} = \frac{1}{T}
+$$
+
+where:
+
+- $\Delta f$ is the spacing between FFT frequency bins
+- $f_s$ is the sampling frequency
+- $N$ is the number of samples
+- $\Delta t$ is the sampling time step (code variable: `dt`)
+- $T$ is the total observation time, with $T = N \Delta t$
 
 This means that frequency resolution is controlled by the total observation
-time, not just the step size. A smaller `dt` helps extend the frequency range,
-but a longer `T` is what helps distinguish nearby peaks.
+time, not just the step size. A smaller $\Delta t$ helps extend the frequency
+range, but a longer $T$ is what helps distinguish nearby peaks.
 
 In `src/sampling_demo.c`:
 
 - `short_record` uses only 64 samples at `fs = 512 Hz`
 - the total duration is only `0.125 s`
-- therefore `df = 8 Hz`
+- therefore $\Delta f = 8\,\mathrm{Hz}$
 - that is too coarse to separate 50 Hz from 55 Hz well
 
 ### Uniform output grids matter
@@ -185,20 +213,60 @@ This is a realistic scientific-computing pattern:
 - interpolate or sample the final output onto a uniform grid when the next tool
   requires it
 
+The uniform grid used for the FFT has the form
+
+$$
+t_i = i \, \Delta t
+$$
+
+where:
+
+- $t_i$ is the $i$-th sample time
+- $i$ is the sample index
+- $\Delta t$ is the constant sampling step
+
 ## Physics example: coupled oscillators
 
 The second tutorial program studies two identical masses connected to walls and
 to each other by springs:
 
-```text
-m x1'' = -(k + kc) x1 + kc x2
-m x2'' =  kc x1 - (k + kc) x2
-```
+$$
+m \, \ddot{x}_1 = - (k + k_c) x_1 + k_c x_2
+$$
+
+$$
+m \, \ddot{x}_2 = k_c x_1 - (k + k_c) x_2
+$$
+
+where:
+
+- $m$ is the mass of each oscillator
+- $k$ is the spring constant of the wall springs
+- $k_c$ is the coupling spring constant
+- $x_1(t)$ and $x_2(t)$ are the displacements of the two masses
+- $\ddot{x}_1$ and $\ddot{x}_2$ are the second time derivatives, that is,
+  accelerations
 
 This system has two normal modes:
 
 - an in-phase mode
 - an out-of-phase mode
+
+Their theoretical frequencies are
+
+$$
+f_{\mathrm{in}} = \frac{1}{2 \pi} \sqrt{\frac{k}{m}}
+$$
+
+$$
+f_{\mathrm{out}} = \frac{1}{2 \pi} \sqrt{\frac{k + 2 k_c}{m}}
+$$
+
+where:
+
+- $f_{\mathrm{in}}$ is the in-phase normal-mode frequency
+- $f_{\mathrm{out}}$ is the out-of-phase normal-mode frequency
+- $k$, $k_c$, and $m$ are the same parameters defined above
 
 The code:
 
